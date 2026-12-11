@@ -136,13 +136,20 @@
 }
 
 -(void) contactsManager:(WKContactsManager *)manager friendAccepted:(NSDictionary*)param {
-    NSString *toUID = param[@"to_uid"];
-    if(!toUID || [toUID isEqualToString:@""]) {
+    NSString *myUid = [WKApp shared].loginInfo.uid ?: @"";
+    NSMutableOrderedSet *uids = [NSMutableOrderedSet orderedSet];
+    for (NSString *k in @[ @"from_uid", @"sure_uid", @"to_uid" ]) {
+        NSString *u = param[k];
+        if (u.length && ![u isEqualToString:myUid]) {
+            [uids addObject:u];
+        }
+    }
+    if (uids.count == 0) {
         return;
     }
     self.items =  [NSMutableArray arrayWithArray:[[WKContactsManager shared] getAllFriendRequest]];
     for (WKFriendRequestDBModel *model in self.items) {
-        if([model.uid isEqualToString:toUID]) {
+        if ([uids containsObject:model.uid]) {
             model.status = WKFriendRequestStatusSured;
             model.readed = 1;
         }

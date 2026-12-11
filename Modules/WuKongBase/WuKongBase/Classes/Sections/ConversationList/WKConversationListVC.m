@@ -512,16 +512,18 @@ static NSString *const WKConversationHomeFixedTitle = @"AI抖商学院";
     
     NSInteger index = [self.conversationListVM indexAtChannel:channel];
     if(index!=-1) {
-        WKConversationListCell *cell = [self.tableView cellForRowAtIndexPath:[NSIndexPath indexPathForRow:index inSection:0]];
-        if(cell) {
-           WKConversationWrapModel *model = [self.conversationListVM modelAtIndex:index];
+        WKConversationWrapModel *model = [self.conversationListVM modelAtIndex:index];
+        if(model) {
             model.unreadCount = unreadCount;
+        }
+        WKConversationListCell *cell = [self.tableView cellForRowAtIndexPath:[NSIndexPath indexPathForRow:index inSection:0]];
+        if(cell && model) {
             [cell refreshWithModel:model];
             [cell layoutSubviews];
-            [self refreshBadge];
         }
-       
     }
+    // Badge must be refreshed even when the target cell is off-screen.
+    [self refreshBadge];
 }
 // 删除所有最近会话
 - (void)onConversationAllDelete {

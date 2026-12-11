@@ -195,6 +195,7 @@ typedef NS_ENUM(NSUInteger, WKMentionedType) {
 
 // 用户滑动看见消息就认为已查看 默认为true
 -(BOOL) viewedOfVisible;
+- (BOOL)isVisibleToUID:(NSString *)uid;
 
 @end
 

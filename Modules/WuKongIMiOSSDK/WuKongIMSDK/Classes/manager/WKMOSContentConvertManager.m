@@ -196,11 +196,25 @@ static WKMOSContentConvertManager *_instance;
                 @"token":contentDic[@"pre_relation_no"]?:@"",
             };
             break;
-        case 10: //好友接受邀请
-            contentDic[@"cmd"] =  @"friendAccept";
-            contentDic[@"param"] = @{
-                @"from_uid":contentDic[@"from_uid"]?:@"",
-            };
+        case 10: //好友接受邀请（服务端可能用 from_uid / sure_uid / to_uid 组合，需全部透传并兜底 from_uid）
+        {
+            contentDic[@"cmd"] = @"friendAccept";
+            NSString *fromUid = contentDic[@"from_uid"] ?: @"";
+            if (fromUid.length == 0) {
+                fromUid = contentDic[@"sure_uid"] ?: @"";
+            }
+            NSMutableDictionary *acceptParam = [NSMutableDictionary dictionary];
+            if (fromUid.length) {
+                acceptParam[@"from_uid"] = fromUid;
+            }
+            if ([contentDic[@"sure_uid"] length]) {
+                acceptParam[@"sure_uid"] = contentDic[@"sure_uid"];
+            }
+            if ([contentDic[@"to_uid"] length]) {
+                acceptParam[@"to_uid"] = contentDic[@"to_uid"];
+            }
+            contentDic[@"param"] = acceptParam;
+        }
             break;
         case 11: // 合并转发
             

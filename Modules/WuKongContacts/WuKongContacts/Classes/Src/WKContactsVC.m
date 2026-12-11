@@ -418,22 +418,26 @@
 
 // 好友邀请被接受
 -(void) contactsManager:(WKContactsManager *)manager friendAccepted:(NSDictionary*)param {
-    NSString *toUID = param[@"to_uid"];
-    if(toUID) {
-        // 更新状态
-        [[WKContactsManager shared] updateFriendRequestStatus:toUID status:WKFriendRequestStatusSured];
-        
+    NSString *myUid = [WKApp shared].loginInfo.uid ?: @"";
+    NSArray<NSString *> *candidates = @[ param[@"from_uid"] ?: @"", param[@"sure_uid"] ?: @"", param[@"to_uid"] ?: @"" ];
+    NSMutableOrderedSet *markUids = [NSMutableOrderedSet orderedSet];
+    for (NSString *u in candidates) {
+        if (u.length == 0 || [u isEqualToString:myUid]) {
+            continue;
+        }
+        [markUids addObject:u];
+    }
+    for (NSString *u in markUids) {
+        [[WKContactsManager shared] updateFriendRequestStatus:u status:WKFriendRequestStatusSured];
+    }
+    if (markUids.count) {
         [self refreshTaBarItemBadgeValue];
     }
-    // 开始同步联系人
+    // 同步联系人后刷新所有相关对方的频道信息（避免本地仍为「非好友」导致对端收不到）
     [[[WKContactsSync alloc] init] sync:^(NSError *error) {
-        if(!error) {
-            NSString *fromUID = param[@"from_uid"];
-            if(fromUID) {
-                [[WKSDK shared].channelManager fetchChannelInfo:[WKChannel personWithChannelID:fromUID]];
-            }
+        for (NSString *uid in markUids) {
+            [[WKSDK shared].channelManager fetchChannelInfo:[WKChannel personWithChannelID:uid]];
         }
-        
     }];
 }
 

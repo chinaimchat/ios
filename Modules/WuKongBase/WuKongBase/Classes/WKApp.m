@@ -487,7 +487,9 @@ static BOOL WKIsConfirmedNormalNonPrivileged(WKMessageModel *message, NSString *
     
 //    [self debugSetting];
     
-    // Private deployments do not initialize third-party crash telemetry.
+    if ([[NSBundle.mainBundle objectForInfoDictionaryKey:@"WKCrashReportingEnabled"] boolValue]) {
+        [self traceConfig];
+    }
   
     [self configSDWebImage];
 

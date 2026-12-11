@@ -139,9 +139,15 @@ static WKContactsManager *_instance;
  {"content":"你们已经是好友了，可以愉快的聊天了！","sure_name":"赵一","sure_uid":"748c5be0761a45af82fe77af8d0fd567","to_uid":"00abc9c07a87437aa7b41b082c3f13c0","type":1004}
  **/
 -(void) handleFriendAccepted:(NSDictionary*)param {
-
-    // 调用委托 通知到UI
-    [self callFriendAcceptedDelegate:param];
+    NSMutableDictionary *normalized = [NSMutableDictionary dictionaryWithDictionary:param ?: @{}];
+    NSString *fromUid = normalized[@"from_uid"];
+    if (![fromUid isKindOfClass:[NSString class]] || fromUid.length == 0) {
+        id sure = normalized[@"sure_uid"];
+        if ([sure isKindOfClass:[NSString class]] && [(NSString *)sure length] > 0) {
+            normalized[@"from_uid"] = sure;
+        }
+    }
+    [self callFriendAcceptedDelegate:normalized];
 }
 // 被好友删除
 -(void) handleFriendDeleted:(NSDictionary*)param {

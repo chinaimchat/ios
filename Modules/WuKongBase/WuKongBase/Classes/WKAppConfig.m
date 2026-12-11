@@ -507,8 +507,9 @@
             if(resultDict[@"revoke_second"]) {
                 weakSelf.revokeSecond = [resultDict[@"revoke_second"] integerValue];
             }
-            if(resultDict[@"register_invite_on"]) {
-                weakSelf.registerInviteOn = [resultDict[@"register_invite_on"] boolValue];
+            id inviteFlag = resultDict[@"invite_code_system_on"] ?: resultDict[@"register_invite_on"];
+            if ([inviteFlag respondsToSelector:@selector(boolValue)]) {
+                weakSelf.inviteCodeSystemOn = [inviteFlag boolValue];
             }
             
             if(resultDict[@"invite_system_account_join_group_on"]) {

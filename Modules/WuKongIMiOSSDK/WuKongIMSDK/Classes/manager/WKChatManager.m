@@ -1427,7 +1427,7 @@
         }
         
         if(message.content.visibles && message.content.visibles.count>0) {
-            message.isDeleted = ![message.content.visibles containsObject:[WKSDK shared].options.connectInfo.uid];
+            message.isDeleted = ![message.content isVisibleToUID:[WKSDK shared].options.connectInfo.uid];
         }
        
         [messages addObject:message];

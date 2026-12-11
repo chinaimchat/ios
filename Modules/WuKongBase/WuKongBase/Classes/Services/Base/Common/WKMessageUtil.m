@@ -156,7 +156,7 @@
     message.isDeleted = messageDict[@"is_deleted"]?[messageDict[@"is_deleted"] integerValue]:0;
     
     if(!message.isDeleted && message.content.visibles && message.content.visibles.count>0) {
-        message.isDeleted  =  ![message.content.visibles containsObject:[WKApp shared].loginInfo.uid];
+        message.isDeleted  =  ![message.content isVisibleToUID:[WKApp shared].loginInfo.uid];
     }
     
     // 回应

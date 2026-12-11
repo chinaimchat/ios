@@ -46,7 +46,7 @@
     
     self.window = [[UIWindow alloc] initWithFrame:[[UIScreen mainScreen] bounds]];
     self.window.backgroundColor = [UIColor grayColor];
-    [self.window makeKeyAndVisible];
+    // Module initialization installs the root controller here, including on a silent-push launch.
 
     // 加载登录信息
     [[WKApp shared].loginInfo load];
@@ -94,7 +94,7 @@
     return YES;
 }
 
--(void) applicationWillEnterForeground:(UIApplication *)application {
+-(void) checkForUpdateOnForeground {
     NSInteger lastCheckUpdateTime = [[NSUserDefaults standardUserDefaults] integerForKey:@"lastCheckUpdateTime"];
     if(lastCheckUpdateTime == 0) {
         [self checkAppVersionOrUpdate];
@@ -182,6 +182,45 @@
 /// iOS 全局禁用横屏，统一与 Android 保持竖屏体验，避免横屏布局/生命周期崩溃。
 - (UIInterfaceOrientationMask)application:(UIApplication *)application supportedInterfaceOrientationsForWindow:(UIWindow *)window {
     return UIInterfaceOrientationMaskPortrait;
+}
+
+@end
+
+@interface WKMainSceneDelegate : UIResponder <UIWindowSceneDelegate>
+@property(nonatomic, strong) UIWindow *window;
+@end
+
+@implementation WKMainSceneDelegate
+
+- (void)scene:(UIScene *)scene willConnectToSession:(UISceneSession *)session options:(UISceneConnectionOptions *)options {
+    UIWindowScene *windowScene = (UIWindowScene *)scene;
+    AppDelegate *app = (AppDelegate *)UIApplication.sharedApplication.delegate;
+    self.window = app.window;
+    self.window.windowScene = windowScene;
+    self.window.frame = windowScene.coordinateSpace.bounds;
+    [self.window makeKeyAndVisible];
+    [self scene:scene openURLContexts:options.URLContexts];
+    for (NSUserActivity *activity in options.userActivities) {
+        [self scene:scene continueUserActivity:activity];
+    }
+}
+
+- (void)sceneWillEnterForeground:(UIScene *)scene {
+    [(AppDelegate *)UIApplication.sharedApplication.delegate checkForUpdateOnForeground];
+}
+
+- (void)scene:(UIScene *)scene openURLContexts:(NSSet<UIOpenURLContext *> *)contexts {
+    for (UIOpenURLContext *context in contexts) {
+        NSMutableDictionary *options = [NSMutableDictionary dictionary];
+        if (context.options.sourceApplication) options[UIApplicationOpenURLOptionsSourceApplicationKey] = context.options.sourceApplication;
+        if (context.options.annotation) options[UIApplicationOpenURLOptionsAnnotationKey] = context.options.annotation;
+        options[UIApplicationOpenURLOptionsOpenInPlaceKey] = @(context.options.openInPlace);
+        [[WKApp shared] appOpenURL:context.URL options:options];
+    }
+}
+
+- (void)scene:(UIScene *)scene continueUserActivity:(NSUserActivity *)userActivity {
+    [[WKApp shared] appContinueUserActivity:userActivity restorationHandler:^(NSArray *objects) {}];
 }
 
 @end

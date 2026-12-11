@@ -402,6 +402,25 @@ NSString * const WKEntityTypeRobotCommand = @"bot_command";
 }
 
 
+- (BOOL)isVisibleToUID:(NSString *)uid {
+    if (self.visibles.count == 0) return YES;
+    NSCharacterSet *spaces = NSCharacterSet.whitespaceAndNewlineCharacterSet;
+    NSString *mine = [uid stringByTrimmingCharactersInSet:spaces];
+    if (!mine.length) return NO;
+    for (id value in self.visibles) {
+        NSString *candidate;
+        if ([value isKindOfClass:NSString.class]) {
+            candidate = value;
+        } else if ([value isKindOfClass:NSNumber.class]) {
+            candidate = [value stringValue];
+        } else {
+            continue;
+        }
+        if ([[candidate stringByTrimmingCharactersInSet:spaces] isEqualToString:mine]) return YES;
+    }
+    return NO;
+}
+
 -(BOOL) viewedOfVisible {
     return true;
 }
