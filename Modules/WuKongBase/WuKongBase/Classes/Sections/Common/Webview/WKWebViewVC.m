@@ -130,6 +130,17 @@
 
 - (void)viewDidLoad {
     [super viewDidLoad];
+    __weak WKWebViewVC *reportController = self;
+    self.webViewService.isReportPage = ^BOOL {
+        NSURL *current = reportController.webView.URL;
+        NSURL *api = [NSURL URLWithString:WKApp.shared.config.apiBaseUrl ?: @""];
+        if (![current.scheme.lowercaseString isEqualToString:@"https"] ||
+            ![api.scheme.lowercaseString isEqualToString:@"https"] ||
+            !current.host.length || !api.host.length ||
+            [current.host caseInsensitiveCompare:api.host] != NSOrderedSame ||
+            ![(current.port ?: @443) isEqual:(api.port ?: @443)]) return NO;
+        return [current.path hasSuffix:@"/report.html"] || [current.path hasSuffix:@"/report/html"];
+    };
     [self.view addSubview:self.webView];
     [self.view addSubview:self.progressView];
     
@@ -142,7 +153,9 @@
     url = [url stringByRemovingPercentEncoding];
     
     if(url && ![url hasPrefix:@"http"]) {
-        url = [NSString stringWithFormat:@"http://%@",url];
+        // Web content may carry a host without a scheme; default to HTTPS so
+        // session cookies and embedded message data are never sent in clear.
+        url = [NSString stringWithFormat:@"https://%@",url];
     }
     
     self.currentUrl = [NSURL URLWithString:url];
@@ -470,7 +483,6 @@
     NSMutableURLRequest *newRequest = [WKWebViewCookieMgr newRequest:navigationAction.request];
     [webView loadRequest:newRequest];
      */
-    NSLog(@"%@",navigationAction.request.allHTTPHeaderFields);
     NSString* reqUrl = navigationAction.request.URL.absoluteString;
 
     // 扫码等场景会打开与 API 同域的链接；WKWebView 默认不带 token，服务端返回 JSON 被当成网页展示。

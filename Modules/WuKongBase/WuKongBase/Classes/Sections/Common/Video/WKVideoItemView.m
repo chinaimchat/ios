@@ -12,7 +12,7 @@
 #import "WKVideoTopBar.h"
 #import "YBIBUtilities.h"
 #import "WKApp.h"
-#import <AFNetworking/AFNetworking.h>
+#import "WKAPIClient.h"
 
 @interface WKVideoItemView () <WKVideoActionBarDelegate,AVAssetResourceLoaderDelegate>
 @property (nonatomic, strong) WKVideoTopBar *topBar;
@@ -123,7 +123,11 @@
     if (!_playerLayer) {
 //        VIResourceLoaderManager *resourceLoaderManager = [VIResourceLoaderManager new];
 //        _resourceLoaderManager = resourceLoaderManager;
-        _playerItem = [AVPlayerItem playerItemWithURL:((AVURLAsset*)self.asset).URL];
+        NSURL *mediaURL = ((AVURLAsset *)self.asset).URL;
+        NSDictionary *headers = [WKAPIClient mediaHeadersForURL:mediaURL];
+        AVURLAsset *securedAsset = [AVURLAsset URLAssetWithURL:mediaURL
+            options:headers.count ? @{@"AVURLAssetHTTPHeaderFieldsKey":headers} : nil];
+        _playerItem = [AVPlayerItem playerItemWithAsset:securedAsset];
         _player = [AVPlayer playerWithPlayerItem:_playerItem];
         
         _playerLayer = [AVPlayerLayer playerLayerWithPlayer:_player];
@@ -373,29 +377,8 @@
 
 - (BOOL)resourceLoader:(AVAssetResourceLoader *)resourceLoader shouldWaitForResponseToAuthenticationChallenge:(NSURLAuthenticationChallenge *)challenge
 {
-    SecTrustRef serverTrust = [[challenge protectionSpace] serverTrust];
-    [[self customSecurityPolicy] evaluateServerTrust:serverTrust forDomain:nil];
-    NSURLCredential *credential = [NSURLCredential credentialForTrust:challenge.protectionSpace.serverTrust];
-
-    
-     [[challenge sender] useCredential: credential
-            
-                  forAuthenticationChallenge: challenge];
-    
+    [[challenge sender] performDefaultHandlingForAuthenticationChallenge:challenge];
     return YES;
-}
-
-- (AFSecurityPolicy *)customSecurityPolicy {
-
-    AFSecurityPolicy *securityPolicy = [AFSecurityPolicy policyWithPinningMode:AFSSLPinningModeNone];
-  
-    securityPolicy.allowInvalidCertificates = YES;
-  
-    securityPolicy.validatesDomainName = NO;
-
-    
-    return securityPolicy;
-    
 }
 
 - (WKVideoTopBar *)topBar {

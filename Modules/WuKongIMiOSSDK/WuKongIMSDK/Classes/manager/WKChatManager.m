@@ -1439,7 +1439,7 @@
     NSError *error;
     NSDictionary *contentDict = [NSJSONSerialization JSONObjectWithData:contentData options:kNilOptions error:&error];
     if(error) {
-        NSLog(@"消息内容非JSON格式！-> %@",error);
+        NSLog(@"Invalid message JSON");
         return  nil;
     }
     if(!contentDict) {

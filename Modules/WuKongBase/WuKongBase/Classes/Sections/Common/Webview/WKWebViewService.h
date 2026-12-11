@@ -15,6 +15,7 @@ NS_ASSUME_NONNULL_BEGIN
 
 @property (nonatomic, strong) WKWebViewJavascriptBridge *bridge;
 @property(nonatomic,strong,nullable) WKChannel *channel;
+@property(nonatomic,copy,nullable) BOOL (^isReportPage)(void);
 
 -(void) registerHandlers;
 

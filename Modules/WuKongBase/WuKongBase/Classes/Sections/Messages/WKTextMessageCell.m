@@ -255,7 +255,7 @@
             }
         }
     } @catch (NSException *exception) {
-        WKLogDebug(@"解析文本消息的 token失败！->%@ %@",text,exception);
+        WKLogDebug(@"解析文本消息的 token失败！->%@",exception);
     } @finally {
         
     }

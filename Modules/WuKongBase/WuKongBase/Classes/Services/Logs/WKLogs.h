@@ -17,16 +17,15 @@ static  DDLogLevel ddLogLevel = DDLogLevelAll;
 
 @end
 
-#ifndef __OPTIMIZE__ // DEBUG模式
-    #define WKLogInfo(fmt,...)  NSLog(fmt,##__VA_ARGS__)
-    #define WKLogDebug(fmt,...)  NSLog(fmt,##__VA_ARGS__)
-    //#define WKLogVerbose(fmt,...)  DDLogVerbose(fmt,##__VA_ARGS__)
-    #define WKLogError(fmt,...)  NSLog(fmt,##__VA_ARGS__)
-    #define WKLogWarn(fmt,...)  NSLog(fmt,##__VA_ARGS__)
+// Production diagnostics must not include message bodies, URLs or credentials.
+#if DEBUG
+    #define WKLogInfo(fmt,...) NSLog(fmt,##__VA_ARGS__)
+    #define WKLogDebug(fmt,...) NSLog(fmt,##__VA_ARGS__)
+    #define WKLogError(fmt,...) NSLog(fmt,##__VA_ARGS__)
+    #define WKLogWarn(fmt,...) NSLog(fmt,##__VA_ARGS__)
 #else
-    #define WKLogInfo(fmt,...)  NSLog(fmt,##__VA_ARGS__)
-    #define WKLogDebug(fmt,...)  NSLog(fmt,##__VA_ARGS__)
-    //#define WKLogVerbose(fmt,...)  DDLogVerbose(fmt,##__VA_ARGS__)
-    #define WKLogError(fmt,...)  NSLog(fmt,##__VA_ARGS__)
-    #define WKLogWarn(fmt,...)  NSLog(fmt,##__VA_ARGS__)
+    #define WKLogInfo(...) do {} while (0)
+    #define WKLogDebug(...) do {} while (0)
+    #define WKLogError(...) do {} while (0)
+    #define WKLogWarn(...) do {} while (0)
 #endif

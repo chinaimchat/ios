@@ -14,7 +14,7 @@
    if (self = [super init]) {
        self.host = @"127.0.0.1";
        self.port = 6666;
-       self.isDebug = true;
+       self.isDebug = false;
        self.heartbeatInterval = 60;
        self.enableMessageAttachUserInfo = true;
        self.messageRetryInterval = 10;

@@ -9,6 +9,7 @@
 #import "WKSDK.h"
 #import "WKDBMigrationManager.h"
 #import <objc/runtime.h>
+#import <Security/Security.h>
 
 // 数据库中常见的几种类型
 #define SQL_TEXT     @"TEXT" //文本
@@ -75,23 +76,77 @@ static WKDBMigrationManager *_manager;
         NSLog(@"数据库路径 -> %@",dbPath);
     }
     
-    NSString *dbKey = uid;
-    
-    
-//    [WKFMEncryptHelper shared].encryptKey = dbKey;
-//    [[WKFMEncryptHelper shared] unEncryptDatabase:dbPath targetPath:[NSString stringWithFormat:@"%@.tmp.db",dbPath]];
-//
-    
+    // A per-database random key is device-only; UID is used solely for migration.
+    NSData *dbKey = [self secureKeyForAccount:[dbPath lastPathComponent]];
+    BOOL existing = [[fileManager attributesOfItemAtPath:dbPath error:nil] fileSize] > 0;
     FMDatabaseQueue *fmdb = [FMDatabaseQueue databaseQueueWithPath:dbPath];
-  
-    self.dbQueue = [WKFMDatabaseQueue databaseQueue:fmdb] ;
-    [self.dbQueue inDatabase:^(FMDatabase * _Nonnull db) {
-        [db setKeyWithData:[dbKey dataUsingEncoding:NSUTF8StringEncoding]];
-//        [db setKey:uid];
+    __block BOOL opened = NO;
+    [fmdb inDatabase:^(FMDatabase *db) {
+        db.logsErrors = NO; // SQL errors may embed message values.
+        if (![db setKeyWithData:dbKey]) return;
+        FMResultSet *probe = [db executeQuery:@"SELECT count(*) FROM sqlite_master"];
+        opened = probe && [probe next];
+        [probe close];
     }];
+    if (!opened && existing) {
+        [fmdb close];
+        fmdb = [FMDatabaseQueue databaseQueueWithPath:dbPath];
+        [fmdb inDatabase:^(FMDatabase *db) {
+            db.logsErrors = NO;
+            if (![db setKeyWithData:[uid dataUsingEncoding:NSUTF8StringEncoding]]) return;
+            FMResultSet *probe = [db executeQuery:@"SELECT count(*) FROM sqlite_master"];
+            BOOL legacy = probe && [probe next];
+            [probe close];
+            opened = legacy && [db rekeyWithData:dbKey];
+        }];
+    }
+    if (!opened) {
+        [fmdb close];
+        self.dbQueue = nil;
+        [NSException raise:@"WKDatabaseUnavailable" format:@"Cannot securely open chat database"];
+    }
+    self.dbQueue = [WKFMDatabaseQueue databaseQueue:fmdb];
+    NSURL *dbURL = [NSURL fileURLWithPath:dbPath];
+    [dbURL setResourceValue:@YES forKey:NSURLIsExcludedFromBackupKey error:nil];
+    [[NSURL fileURLWithPath:[WKSDK shared].options.dbDir] setResourceValue:@YES
+        forKey:NSURLIsExcludedFromBackupKey error:nil];
+    [fileManager setAttributes:@{NSFileProtectionKey: NSFileProtectionCompleteUntilFirstUserAuthentication}
+                 ofItemAtPath:dbPath error:nil];
     // 合并数据库
     [self migrateDatabase];
 }
+// Save before rekeying. On interruption, the next open retries the legacy key.
+- (NSData *)secureKeyForAccount:(NSString *)account {
+    NSString *service = [NSString stringWithFormat:@"%@.wukong.database.v1", NSBundle.mainBundle.bundleIdentifier];
+    NSDictionary *query = @{(__bridge id)kSecClass: (__bridge id)kSecClassGenericPassword,
+                            (__bridge id)kSecAttrService: service,
+                            (__bridge id)kSecAttrAccount: account};
+    NSMutableDictionary *lookup = [query mutableCopy];
+    lookup[(__bridge id)kSecReturnData] = @YES;
+    CFTypeRef result = NULL;
+    OSStatus status = SecItemCopyMatching((__bridge CFDictionaryRef)lookup, &result);
+    if (status == errSecSuccess) {
+        NSData *key = CFBridgingRelease(result);
+        if (key.length != 32) [NSException raise:@"WKDatabaseKeyUnavailable" format:@"Invalid database key"];
+        return key;
+    }
+    if (status != errSecItemNotFound) {
+        [NSException raise:@"WKDatabaseKeyUnavailable" format:@"Device keychain is unavailable"];
+    }
+    NSMutableData *key = [NSMutableData dataWithLength:32];
+    if (SecRandomCopyBytes(kSecRandomDefault, key.length, key.mutableBytes) != errSecSuccess) {
+        [NSException raise:@"WKDatabaseKeyUnavailable" format:@"Secure randomness unavailable"];
+    }
+    NSMutableDictionary *item = [query mutableCopy];
+    item[(__bridge id)kSecValueData] = key;
+    item[(__bridge id)kSecAttrAccessible] = (__bridge id)kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly;
+    status = SecItemAdd((__bridge CFDictionaryRef)item, NULL);
+    if (status != errSecSuccess) {
+        [NSException raise:@"WKDatabaseKeyUnavailable" format:@"Cannot save database key"];
+    }
+    return key;
+}
+
 -(void) createMigrationsTable{
     [[self dbQueue] inDatabase:^(FMDatabase * _Nonnull db) {
         _manager = [WKDBMigrationManager managerWithDatabase:db];

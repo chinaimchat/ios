@@ -36,6 +36,18 @@
             @"channel_type":@(weakSelf.channel? weakSelf.channel.channelType:0)
         }]);
     }];
+
+    // 获取当前登录信息。凭据只在 WebView 内存中传递，不写入 URL。
+    [self.bridge registerHandler:@"getAuth" handler:^(id data, WVJBResponseCallback responseCallback) {
+        if (!weakSelf.isReportPage || !weakSelf.isReportPage()) {
+            responseCallback(@"{}");
+            return;
+        }
+        responseCallback([WKJsonUtil toJson:@{
+            @"uid": WKApp.shared.loginInfo.uid ?: @"",
+            @"token": WKApp.shared.loginInfo.token ?: @""
+        }]);
+    }];
     
     // 选择最近会话
     [self.bridge registerHandler:@"chooseConversation" handler:^(id data, WVJBResponseCallback responseCallback) {

@@ -26,7 +26,6 @@ class WKChatMessageContextExtractedContentSource : ContextExtractedContentSource
                 return
             }
             if(self.message.clientMsgNo == messageCell.messageModel.clientMsgNo) {
-                NSLog("message-content-->%@", messageCell.messageModel.content.contentDict);
                 let topView = WKNavigationManager.shared().topViewController().view!;
                 let y = WKApp.shared().config.visibleEdgeInsets.top + WKApp.shared().config.visibleEdgeInsets.bottom
                 messageCell.refresh(messageCell.messageModel)

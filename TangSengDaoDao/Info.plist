@@ -2,6 +2,8 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>WKNativeIMUsesTLS</key>
+	<false/>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>china</string>
 	<key>CFBundleDisplayName</key>
@@ -53,8 +55,8 @@
 	<false/>
 	<key>NSAppTransportSecurity</key>
 	<dict>
-		<key>NSAllowsArbitraryLoads</key>
-		<true/>
+	<key>NSAllowsArbitraryLoads</key>
+		<false/>
 	</dict>
 	<key>NSCameraUsageDescription</key>
 	<string>“AI抖商学院”需要您的同意,才能访问相机﻿﻿，用于拍照聊天和扫一扫加好友</string>

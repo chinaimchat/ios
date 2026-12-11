@@ -377,7 +377,20 @@ static BOOL WKIsConfirmedNormalNonPrivileged(WKMessageModel *message, NSString *
     /// 与 Android Glide 磁盘策略类似：延长 SD 磁盘条目保留时间（默认约 7 天），减少会话图片重复下载。
     SDImageCache.sharedImageCache.config.maxDiskAge = 30 * 24 * 60 * 60;
     
+    SDWebImageManager.sharedManager.cacheKeyFilter = [[SDWebImageCacheKeyFilter alloc] initWithBlock:^NSString *(NSURL *url) {
+        return [NSString stringWithFormat:@"privacy2:%@:%@:%@", WKAPIClient.sharedClient.config.baseUrl ?: @"",
+                WKApp.shared.loginInfo.uid ?: @"", url.absoluteString ?: @""];
+    }];
     SDWebImageDownloader.sharedDownloader.config.operationClass = WKSDWebImageDownloaderOperation.class;
+    SDWebImageDownloader.sharedDownloader.requestModifier = [SDWebImageDownloaderRequestModifier requestModifierWithBlock:^NSURLRequest *(NSURLRequest *request) {
+        NSMutableURLRequest *secured = [request mutableCopy];
+        [secured setValue:nil forHTTPHeaderField:@"token"];
+        [secured setValue:nil forHTTPHeaderField:@"Authorization"];
+        [[WKAPIClient mediaHeadersForURL:request.URL] enumerateKeysAndObjectsUsingBlock:^(NSString *key, NSString *value, BOOL *stop) {
+            [secured setValue:value forHTTPHeaderField:key];
+        }];
+        return secured;
+    }];
     
 }
 
@@ -474,7 +487,7 @@ static BOOL WKIsConfirmedNormalNonPrivileged(WKMessageModel *message, NSString *
     
 //    [self debugSetting];
     
-    [self traceConfig];
+    // Private deployments do not initialize third-party crash telemetry.
   
     [self configSDWebImage];
 
@@ -625,7 +638,6 @@ static BOOL WKIsConfirmedNormalNonPrivileged(WKMessageModel *message, NSString *
 // 进入app
 -(void) enterApp {
     [WKAPIClient.sharedClient GET:[NSString stringWithFormat:@"user/devices/%@",[UIDevice getUUID]] parameters:nil].then(^(NSDictionary *result){
-        NSLog(@"result---->%@",result);
         if(result && result[@"id"]) {
             [WKSDK.shared.options setClientMsgDeviceId: [result[@"id"] integerValue]];
         }
@@ -736,7 +748,8 @@ static BOOL WKIsConfirmedNormalNonPrivileged(WKMessageModel *message, NSString *
             }else {
                 NSData *errorData =  error.userInfo[AFNetworkingOperationFailingURLResponseDataErrorKey];
                 if(errorData) {
-                    WKLogError(@"error->%@",[[NSString alloc] initWithData:errorData encoding:NSUTF8StringEncoding]);
+                    WKLogError(@"request failed status=%ld responseBytes=%lu",
+                               (long)response.statusCode, (unsigned long)errorData.length);
                 }
                 
                 if(response.statusCode == 400) {

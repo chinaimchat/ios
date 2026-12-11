@@ -119,7 +119,7 @@ NSString * const WKEntityTypeRobotCommand = @"bot_command";
         
         return contentData;
     } @catch (NSException *exception) {
-         NSLog(@"编码失败！->%@",exception);
+         NSLog(@"Message encoding failed");
     }
     return nil;
 }
@@ -141,7 +141,7 @@ NSString * const WKEntityTypeRobotCommand = @"bot_command";
       
         NSDictionary *dictionary = [NSJSONSerialization JSONObjectWithData:data options:kNilOptions error:&error];
         if(error) {
-            NSLog(@"%@ 解码失败！-> %@",[self class],error);
+            NSLog(@"Message JSON decoding failed");
             return;
         }
         if(!dictionary) {
@@ -180,7 +180,7 @@ NSString * const WKEntityTypeRobotCommand = @"bot_command";
         
         self.contentDict = [NSDictionary dictionaryWithDictionary:dictionary];
     } @catch (NSException *exception) {
-        NSLog(@"解码失败！->%@",exception);
+        NSLog(@"Message decoding failed");
     }
    
 }

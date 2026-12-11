@@ -11,33 +11,33 @@
 @implementation UIImageView (WK)
 
 - (void)lim_setImageWithURL:(NSURL *)url {
-    [self sd_setImageWithURL:url placeholderImage:nil options:SDWebImageAllowInvalidSSLCertificates progress:nil completed:nil];
+    [self sd_setImageWithURL:url placeholderImage:nil options:0 progress:nil completed:nil];
 }
 
 - (void)lim_setImageWithURL:(NSURL *)url completed:(SDExternalCompletionBlock)completed{
-    [self sd_setImageWithURL:url placeholderImage:nil options:SDWebImageAllowInvalidSSLCertificates progress:nil completed:completed];
+    [self sd_setImageWithURL:url placeholderImage:nil options:0 progress:nil completed:completed];
 }
 
 - (void)lim_setImageWithURL:(NSURL *)url context:(SDWebImageContext*)context completed:(SDExternalCompletionBlock)completed{
-    [self sd_setImageWithURL:url placeholderImage:nil options:SDWebImageAllowInvalidSSLCertificates context:context progress:nil completed:completed];
+    [self sd_setImageWithURL:url placeholderImage:nil options:0 context:context progress:nil completed:completed];
 }
 
 - (void)lim_setImageWithURL:(NSURL *)url context:(SDWebImageContext*)context {
-    [self sd_setImageWithURL:url placeholderImage:nil options:SDWebImageAllowInvalidSSLCertificates context:context];
+    [self sd_setImageWithURL:url placeholderImage:nil options:0 context:context];
 }
 
 - (void)lim_setImageWithURL:(NSURL *)url options:( SDWebImageOptions)options context:(SDWebImageContext*)context completed:(SDExternalCompletionBlock)completed {
-    [self sd_setImageWithURL:url placeholderImage:nil options:SDWebImageAllowInvalidSSLCertificates | options context:context progress:nil completed:completed];
+    [self sd_setImageWithURL:url placeholderImage:nil options:options context:context progress:nil completed:completed];
 }
 
 
 - (void)lim_setImageWithURL:(NSURL *)url placeholderImage:(UIImage*)placeholderImage {
     
-    [self sd_setImageWithURL:url placeholderImage:placeholderImage options:SDWebImageAllowInvalidSSLCertificates];
+    [self sd_setImageWithURL:url placeholderImage:placeholderImage options:0];
 }
 
 - (void)lim_setImageWithURL:(NSURL *)url placeholderImage:(UIImage*)placeholderImage options:(SDWebImageOptions)options context:(SDWebImageContext*)context{
-    [self sd_setImageWithURL:url placeholderImage:placeholderImage options:options | SDWebImageAllowInvalidSSLCertificates context:context];
+    [self sd_setImageWithURL:url placeholderImage:placeholderImage options:options context:context];
 }
 
 

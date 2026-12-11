@@ -380,6 +380,20 @@ static dispatch_queue_t _imsocketQueue;
 #pragma mark ---  GCDAsyncSocketDelegate
 
 - (void)socket:(GCDAsyncSocket *)sock didConnectToHost:(NSString *)host port:(uint16_t)port{
+    if (![[[NSBundle mainBundle] objectForInfoDictionaryKey:@"WKNativeIMUsesTLS"] boolValue]) {
+        [sock readDataWithTimeout:-1 tag:0];
+        [self sendConnectPacket:[WKSDK shared].options.connectInfo.uid token:[WKSDK shared].options.connectInfo.token];
+        return;
+    }
+    NSDictionary *tlsSettings = @{
+        GCDAsyncSocketSSLPeerName: host,
+        (NSString *)kCFStreamSSLValidatesCertificateChain: @YES,
+        (NSString *)kCFStreamSSLLevel: NSStreamSocketSecurityLevelNegotiatedSSL
+    };
+    [sock startTLS:tlsSettings];
+}
+
+- (void)socketDidSecure:(GCDAsyncSocket *)sock {
     [sock readDataWithTimeout:-1 tag:0];
     [self sendConnectPacket:[WKSDK shared].options.connectInfo.uid token:[WKSDK shared].options.connectInfo.token];
 }
@@ -421,10 +435,10 @@ static dispatch_queue_t _imsocketQueue;
 
 //socket接受消息
 - (void)socket:(GCDAsyncSocket *)sock didReadData:(NSData *)data withTag:(long)tag{
-    
-     if ([WKSDK shared].isDebug) {
-        NSLog(@"读取到消息-> %@",data);
-     }
+    // Never dump raw protocol bytes; even Debug logs should be opt-in.
+    if ([WKSDK shared].isDebug) {
+        NSLog(@"读取到消息，长度=%lu", (unsigned long)data.length);
+    }
     // 解包
     [self unpacket:data callback:^(NSArray<NSData *> *data) {
         NSLog(@"------------解包消息数量--------> %lu",(unsigned long)data.count);
@@ -669,22 +683,26 @@ static dispatch_queue_t _imsocketQueue;
     for (NSData *data in dataList) {
        WKPacket *packet =  [[WKSDK shared].coder decode:data];
         if(!packet) {
-            NSLog(@"未解码到数据！->%@",data);
+            if ([WKSDK shared].isDebug) {
+                NSLog(@"未解码到数据，长度=%lu", (unsigned long)data.length);
+            }
             continue;
         }
-         NSLog(@"解码到包 -> %@",packet);
+         if ([WKSDK shared].isDebug) {
+             NSLog(@"解码到包，类型=%d", packet.header.packetType);
+         }
         if([packet header].packetType == WK_CONNACK) {
             WKConnackPacket *connackPacket = (WKConnackPacket*)packet;
             self.reasonCodeInner = connackPacket.reasonCode;
             if(connackPacket.reasonCode == WK_REASON_SUCCESS) {
                 if([WKSDK shared].isDebug) {
-                    NSLog(@"连接成功！-> %@",packet);
+                    NSLog(@"连接成功！reasonCode=%hhu", connackPacket.reasonCode);
                 }
                 // 处理连接成功的逻辑
                 [self handleConnected:connackPacket];
             }else {
                 if([WKSDK shared].isDebug) {
-                    NSLog(@"连接失败！-> %@",packet);
+                    NSLog(@"连接失败！reasonCode=%hhu", connackPacket.reasonCode);
                 }
                 if(connackPacket.reasonCode == WK_REASON_AUTHFAIL) {
                     [self disconnect:YES];

@@ -60,7 +60,8 @@
     NSString *exceptMsgKey = [[WKSecurityManager shared] encryption:[packet veritifyString]];
      exceptMsgKey= [[WKSecurityManager shared] md5:exceptMsgKey];
      if(![exceptMsgKey isEqualToString:msgKey]) {
-         NSLog(@"消息不合法！期望的MsgKey:%@ 实际的MsgKey:%@",exceptMsgKey,msgKey);
+         NSLog(@"消息不合法！messageId=%llu payloadLength=%lu", packet.messageId,
+               (unsigned long)packet.payload.length);
          return nil;
      }
     NSString *payloadEnc = [[WKSecurityManager shared] decryption:[[NSString alloc] initWithData:packet.payload encoding:NSUTF8StringEncoding]];

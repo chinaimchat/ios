@@ -289,10 +289,18 @@
 
 - (NSString *)reportUrl {
     if(_innerReportUrl) {
-        if([_innerReportUrl containsString:@"?"]) {
-            return [NSString stringWithFormat:@"%@&lang=%@&uid=%@&token=%@&mode=%@",_innerReportUrl,self.langue,[WKApp shared].loginInfo.uid,[WKApp shared].loginInfo.token,self.style==WKSystemStyleDark?@"dark":@"light"];
+        // Credentials are supplied through the WebView bridge, never in the URL.
+        NSURLComponents *components = [NSURLComponents componentsWithString:_innerReportUrl];
+        if (!components) {
+            return _innerReportUrl;
         }
-        return [NSString stringWithFormat:@"%@?lang=%@&uid=%@&token=%@&mode=%@",_innerReportUrl,self.langue,[WKApp shared].loginInfo.uid,[WKApp shared].loginInfo.token,self.style==WKSystemStyleDark?@"dark":@"light"];
+        // Keep only presentation options. Legacy query items may contain credentials.
+        NSMutableArray<NSURLQueryItem *> *items = [NSMutableArray array];
+        [items addObject:[NSURLQueryItem queryItemWithName:@"lang" value:self.langue ?: @""]];
+        [items addObject:[NSURLQueryItem queryItemWithName:@"mode" value:self.style == WKSystemStyleDark ? @"dark" : @"light"]];
+        components.queryItems = items;
+        components.fragment = nil;
+        return components.URL.absoluteString ?: _innerReportUrl;
     }
     return _innerReportUrl;
 }

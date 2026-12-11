@@ -92,9 +92,6 @@
 // 长按菜单 - 已读
 #define WKPOINT_LONGMENUS_READED @"longmenus.readed"
 
-// 长按菜单 - 消息回应
-#define WKPOINT_LONGMENUS_REACTIONS @"longmenus.reactions"
-
 // 长按菜单 - 置顶
 #define WKPOINT_LONGMENUS_PIN @"longmenus.pin"
 

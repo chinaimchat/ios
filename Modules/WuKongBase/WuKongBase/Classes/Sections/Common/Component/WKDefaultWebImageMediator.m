@@ -26,7 +26,7 @@ dispatch_async(queue, block);\
         context = @{SDWebImageContextDownloadRequestModifier:modifier};
     }
     
-    SDWebImageDownloaderOptions options = SDWebImageDownloaderLowPriority | SDWebImageDownloaderAvoidDecodeImage | SDWebImageAllowInvalidSSLCertificates;
+    SDWebImageDownloaderOptions options = SDWebImageDownloaderLowPriority | SDWebImageDownloaderAvoidDecodeImage;
     
     SDWebImageDownloadToken *token = [[SDWebImageDownloader sharedDownloader] downloadImageWithURL:URL options:options context:context progress:^(NSInteger receivedSize, NSInteger expectedSize, NSURL * _Nullable targetURL) {
         if (progress) progress(receivedSize, expectedSize);
@@ -64,7 +64,7 @@ dispatch_async(queue, block);\
 #undef QUERY_CACHE_FAILED
         
         // 'NSData' of image must be read to ensure decoding correctly.
-        SDImageCacheOptions options = SDImageCacheQueryMemoryData | SDImageCacheAvoidDecodeImage | SDWebImageAllowInvalidSSLCertificates;
+        SDImageCacheOptions options = SDImageCacheQueryMemoryData | SDImageCacheAvoidDecodeImage;
     [[SDImageCache sharedImageCache] queryCacheOperationForKey:cacheKey options:options done:^(UIImage * _Nullable image, NSData * _Nullable data, SDImageCacheType cacheType) {
         if (completed) completed(image, data);
     }];

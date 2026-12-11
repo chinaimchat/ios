@@ -131,7 +131,6 @@
 //             CGPoint point = [self.textLbl convertPoint:gesture.tapPoint fromView:self.contentView];
             id<WKMatchToken> token = [self.contentLbl matchDidTapAttributedTextInLabelWithPoint:point];
              if(token) {
-                 NSLog(@"token--->%@",token);
                  if(token.type == WKatchTokenTypeRemoteImage) {
                      [self didImageClick:token];
                  }else if(token.type == WKatchTokenTypeMetion) {
@@ -397,7 +396,7 @@
                  }
             }
         } @catch (NSException *exception) {
-            NSLog(@"解析tokens异常！->%@",exception);
+            NSLog(@"Rich text parsing failed");
         }
     }
     return tokens;

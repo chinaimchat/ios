@@ -6,8 +6,22 @@
 //
 
 #import "WKSDWebImageDownloaderOperation.h"
+#import "WKAPIClient.h"
 
 @implementation WKSDWebImageDownloaderOperation
+
+- (void)URLSession:(NSURLSession *)session task:(NSURLSessionTask *)task
+    willPerformHTTPRedirection:(NSHTTPURLResponse *)response newRequest:(NSURLRequest *)request
+    completionHandler:(void (^)(NSURLRequest *))completionHandler {
+    NSMutableURLRequest *secured = [request mutableCopy];
+    [secured setValue:nil forHTTPHeaderField:@"token"];
+    [secured setValue:nil forHTTPHeaderField:@"Authorization"];
+    [[WKAPIClient mediaHeadersForURL:request.URL] enumerateKeysAndObjectsUsingBlock:^(NSString *key, NSString *value, BOOL *stop) {
+        [secured setValue:value forHTTPHeaderField:key];
+    }];
+    completionHandler(secured);
+}
+
 
 - (void)URLSession:(NSURLSession *)session didReceiveChallenge:(NSURLAuthenticationChallenge *)challenge completionHandler:(void (^)(NSURLSessionAuthChallengeDisposition, NSURLCredential * _Nullable))completionHandler {
     NSURLSessionAuthChallengeDisposition disposition = NSURLSessionAuthChallengePerformDefaultHandling;

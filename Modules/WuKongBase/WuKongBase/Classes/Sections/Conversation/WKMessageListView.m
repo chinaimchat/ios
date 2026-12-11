@@ -1558,7 +1558,7 @@
     if(![self.channel isEqual:message.channel] || [message.fromUid isEqualToString:[WKApp shared].loginInfo.uid]) {
         return;
     }
-    WKLogDebug(@"typingRemove------%@",newMessage);
+    WKLogDebug(@"typingRemove");
     if(!newMessage) { // 最后没有将消息发送出来
         [self deleteMessageUI:message];
     }

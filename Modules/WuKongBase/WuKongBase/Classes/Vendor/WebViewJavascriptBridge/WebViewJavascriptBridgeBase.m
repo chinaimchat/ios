@@ -70,7 +70,7 @@ static int logMaxLength = 500;
     id messages = [self _deserializeMessageJSON:messageQueueString];
     for (WVJBMessage* message in messages) {
         if (![message isKindOfClass:[WVJBMessage class]]) {
-            NSLog(@"WebViewJavascriptBridge: WARNING: Invalid %@ received: %@", [message class], message);
+        NSLog(@"WebViewJavascriptBridge: WARNING: Invalid message received (%@)", [message class]);
             continue;
         }
         [self _log:@"RCVD" json:message];
@@ -101,7 +101,7 @@ static int logMaxLength = 500;
             WVJBHandler handler = self.messageHandlers[message[@"handlerName"]];
             
             if (!handler) {
-                NSLog(@"WVJBNoHandlerException, No handler for message from JS: %@", message);
+        NSLog(@"WVJBNoHandlerException, No handler for message from JS");
                 continue;
             }
             
@@ -208,14 +208,8 @@ static int logMaxLength = 500;
 
 - (void)_log:(NSString *)action json:(id)json {
     if (!logging) { return; }
-    if (![json isKindOfClass:[NSString class]]) {
-        json = [self _serializeMessage:json pretty:YES];
-    }
-    if ([json length] > logMaxLength) {
-        NSLog(@"WVJB %@: %@ [...]", action, [json substringToIndex:logMaxLength]);
-    } else {
-        NSLog(@"WVJB %@: %@", action, json);
-    }
+    NSUInteger length = [json isKindOfClass:[NSString class]] ? [json length] : 0;
+    NSLog(@"WVJB %@ (payloadLength=%lu)", action, (unsigned long)length);
 }
 
 @end

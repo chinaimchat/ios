@@ -36,8 +36,7 @@ static NSMutableDictionary *flameNodeCacheDict;
 
 @property(nonatomic,strong) UITapGestureRecognizer *messageCellTapGesture; // 总个消息被点击
 
-@property(nonatomic,strong) WKCircularProgressView *readedProgressView; // 已读进度
-@property(nonatomic,strong) UIView *readedProgressViewBox; // readedProgressView的box为了增大点击面
+@property(nonatomic,strong) UIImageView *readedStatusView; // 已读/未读状态图标 (单勾=已送达未读, 双勾=已读)
 
 @property(nonatomic,strong) WKReactionBaseView *reactionView;
 
@@ -239,6 +238,9 @@ static NSMutableDictionary *flameNodeCacheDict;
     [self.contentView addSubview:self.flameBox];
     
     [self.contentView addSubview:self.navigateToMessageBtn];
+
+    // 已读/未读状态图标 (只对自己发的消息显示)
+    [self.contentView addSubview:self.readedStatusView];
 }
 
 
@@ -320,6 +322,15 @@ static NSMutableDictionary *flameNodeCacheDict;
 //        [_flameBox setBackgroundColor:[UIColor blueColor]];
     }
     return _flameBox;
+}
+
+- (UIImageView *)readedStatusView {
+    if(!_readedStatusView) {
+        _readedStatusView = [[UIImageView alloc] initWithFrame:CGRectMake(0.0f, 0.0f, 16.0f, 16.0f)];
+        _readedStatusView.contentMode = UIViewContentModeScaleAspectFit;
+        _readedStatusView.hidden = YES;
+    }
+    return _readedStatusView;
 }
 
 
@@ -459,6 +470,9 @@ static NSMutableDictionary *flameNodeCacheDict;
     if([self needError:model]) {
         self.sendFailBtn.hidden = NO;
     }
+
+    // 已读/未读勾选状态
+    [self refreshReadedStatus:model];
     
     if(self.messageModel.reminderAnimation) { // 点击回复消息，跳到对应内容提醒
         self.messageModel.reminderAnimation = NO;
@@ -744,6 +758,30 @@ static NSMutableDictionary *flameNodeCacheDict;
     return false;
 }
 
+// 刷新已读/未读勾选状态图标
+// 规则：
+//   - 只对自己发的成功消息显示
+//   - 必须开启了消息回执 (setting.receiptEnabled) 才显示
+//   - 阅后即焚消息不显示
+//   - readedCount > 0 显示双勾 (已读)，否则显示单勾 (已送达)
+-(void) refreshReadedStatus:(WKMessageModel*)model {
+    BOOL canShow = model.isSend
+                && model.status == WK_MESSAGE_SUCCESS
+                && model.message.setting.receiptEnabled
+                && !model.content.flame
+                && model.messageId != 0;
+    if(!canShow) {
+        self.readedStatusView.hidden = YES;
+        return;
+    }
+    BOOL readed = model.message.remoteExtra.readedCount > 0;
+    NSString *imgName = readed ? @"Conversation/Messages/DoubleCheckmark" : @"Conversation/Messages/Checkmark";
+    UIImage *img = [[self getImageNameForBaseModule:imgName] imageWithRenderingMode:UIImageRenderingModeAlwaysTemplate];
+    self.readedStatusView.image = img;
+    self.readedStatusView.tintColor = readed ? [WKApp shared].config.themeColor : [UIColor grayColor];
+    self.readedStatusView.hidden = NO;
+}
+
 -(void) layoutSubviews {
     [super layoutSubviews];
     if(!self.messageModel) {
@@ -792,7 +830,6 @@ static NSMutableDictionary *flameNodeCacheDict;
     self.avatarImgView.lim_top = 0.0f;
     self.avatarImgView.lim_left =avatarLeft;
     
-//    self.readedProgressView.hidden = YES;
     self.bubbleBackgroundView.lim_top = bubbleInsets.top;
     
     self.avatarImgView.lim_top = self.bubbleBackgroundView.lim_bottom - self.avatarImgView.lim_height;
@@ -806,9 +843,11 @@ static NSMutableDictionary *flameNodeCacheDict;
         self.sendFailBtn.lim_top = self.bubbleBackgroundView.lim_top + ( self.bubbleBackgroundView.lim_height/2.0f - self.sendFailBtn.lim_height/2.0f);
         self.sendFailBtn.lim_left = self.bubbleBackgroundView.lim_left - self.sendFailBtn.lim_width;
         
-//        self.readedProgressView.hidden = NO;
-        self.readedProgressViewBox.lim_left = self.bubbleBackgroundView.lim_left - self.readedProgressViewBox.lim_width - 5.0f;
-        self.readedProgressViewBox.lim_top = self.bubbleBackgroundView.lim_top + (self.bubbleBackgroundView.lim_height -self.readedProgressViewBox.lim_height);
+        // 已读/未读勾选图标布局 (放在气泡左侧底部，与 Android 观感一致)
+        if(!self.readedStatusView.hidden) {
+            self.readedStatusView.lim_left = self.bubbleBackgroundView.lim_left - self.readedStatusView.lim_width - 5.0f;
+            self.readedStatusView.lim_top = self.bubbleBackgroundView.lim_top + (self.bubbleBackgroundView.lim_height - self.readedStatusView.lim_height);
+        }
         
         self.flameBox.lim_left = self.bubbleBackgroundView.lim_left - self.flameBox.lim_width - 10.0f;
         self.flameBox.lim_top =  self.bubbleBackgroundView.lim_top + ( self.bubbleBackgroundView.lim_height/2.0f - self.flameBox.lim_height/2.0f);

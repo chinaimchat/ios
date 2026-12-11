@@ -86,7 +86,7 @@ static NSMutableSet<NSString *> *wkVideoCoverDiskInFlight(void) {
             UIImage *ph = [self imageName:@"DefaultVideo"];
             [self.coverImgView sd_setImageWithURL:coverURL
                                  placeholderImage:ph
-                                          options:SDWebImageAllowInvalidSSLCertificates | SDWebImageLowPriority
+                                          options:SDWebImageLowPriority
                                           context:@{ SDWebImageContextStoreCacheType: @(SDImageCacheTypeAll) }
                                          progress:nil
                                         completed:^(UIImage * _Nullable image, NSError * _Nullable error, SDImageCacheType cacheType, NSURL * _Nullable imageURL) {

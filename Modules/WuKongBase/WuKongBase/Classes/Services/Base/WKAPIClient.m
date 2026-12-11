@@ -28,6 +28,21 @@
 @end
 @implementation WKAPIClient
 
++ (NSDictionary<NSString *, NSString *> *)mediaHeadersForURL:(NSURL *)url {
+    NSURL *base = [NSURL URLWithString:WKAPIClient.sharedClient.config.baseUrl];
+    NSNumber *port = url.port ?: @([url.scheme isEqualToString:@"https"] ? 443 : 80);
+    NSNumber *basePort = base.port ?: @([base.scheme isEqualToString:@"https"] ? 443 : 80);
+    NSString *prefix = [base.path hasSuffix:@"/"] ? base.path : [base.path stringByAppendingString:@"/"];
+    if (!url || !base || ![url.scheme isEqualToString:base.scheme] ||
+        ![url.host.lowercaseString isEqualToString:base.host.lowercaseString] ||
+        ![port isEqual:basePort] || (![url.path hasPrefix:prefix] && ![url.path hasPrefix:@"/file/preview/"]) ||
+        ![url.path containsString:@"/file/preview/"]) return @{};
+    NSDictionary *headers = WKAPIClient.sharedClient.config.publicHeaderBLock ?
+        WKAPIClient.sharedClient.config.publicHeaderBLock() : @{};
+    NSString *token = headers[@"token"];
+    return token.length ? @{@"token":token} : @{};
+}
+
 + (instancetype)sharedClient {
     static WKAPIClient *_sharedClient = nil;
     static dispatch_once_t onceToken;
@@ -41,16 +56,28 @@
 -(void) setConfig:(WKAPIClientConfig*)config{
     _config = config;
     _sessionManager = [[AFHTTPSessionManager alloc] initWithBaseURL:[NSURL URLWithString:config.baseUrl]];
-    if([config.baseUrl hasPrefix:@"https"]) {
-        AFSecurityPolicy *securityPolicy = [AFSecurityPolicy policyWithPinningMode:AFSSLPinningModeNone];
-        securityPolicy.allowInvalidCertificates = YES;
-        securityPolicy.validatesDomainName = NO;
-        _sessionManager.securityPolicy = securityPolicy;
-    }
+    // Keep AFNetworking's default certificate-chain and hostname validation.
 //     if (config.httpsOn) {
 //
 //     }
     _sessionManager.requestSerializer = [AFJSONRequestSerializer serializer];
+    [_sessionManager setTaskWillPerformHTTPRedirectionBlock:^NSURLRequest *(NSURLSession *session, NSURLSessionTask *task, NSURLResponse *response, NSURLRequest *request) {
+        NSURL *original = task.originalRequest.URL;
+        NSURL *next = request.URL;
+        if (![original.scheme isEqualToString:next.scheme] ||
+            ![original.host.lowercaseString isEqualToString:next.host.lowercaseString] ||
+            ![(original.port ?: @([original.scheme isEqualToString:@"https"] ? 443 : 80))
+              isEqual:(next.port ?: @([next.scheme isEqualToString:@"https"] ? 443 : 80))]) {
+            // Download redirects may point to signed storage URLs; API/body
+            // redirects cannot forward credentials or uploaded content there.
+            if (![request.HTTPMethod isEqualToString:@"GET"] && ![request.HTTPMethod isEqualToString:@"HEAD"]) return nil;
+            NSMutableURLRequest *secured = [request mutableCopy];
+            [secured setValue:nil forHTTPHeaderField:@"token"];
+            [secured setValue:nil forHTTPHeaderField:@"Authorization"];
+            return secured;
+        }
+        return request;
+    }];
     _sessionManager.requestSerializer.HTTPMethodsEncodingParametersInURI =  [NSSet setWithObjects:@"GET", @"HEAD", nil];
 }
 
@@ -232,6 +259,11 @@
         requestPath = _config.requestPathReplace(path);
     }
      NSMutableURLRequest *request = [_sessionManager.requestSerializer requestWithMethod:@"GET" URLString:[[NSURL URLWithString:[self pathURLEncode:requestPath] relativeToURL:_sessionManager.baseURL] absoluteString] parameters:nil error:nil];
+    [request setValue:nil forHTTPHeaderField:@"token"];
+    [request setValue:nil forHTTPHeaderField:@"Authorization"];
+    [[WKAPIClient mediaHeadersForURL:request.URL] enumerateKeysAndObjectsUsingBlock:^(NSString *key, NSString *value, BOOL *stop) {
+        [request setValue:value forHTTPHeaderField:key];
+    }];
    NSURLSessionDownloadTask *task = [_sessionManager downloadTaskWithRequest:request progress:downloadProgressBlock destination:^NSURL * _Nonnull(NSURL * _Nonnull targetPath, NSURLResponse * _Nonnull response) {
         return [NSURL fileURLWithPath:storePath];
     } completionHandler:^(NSURLResponse * _Nonnull response, NSURL * _Nullable filePath, NSError * _Nullable error) {
@@ -446,6 +478,8 @@
 
 // 重置公共header
 -(void) resetPublicHeader{
+    [self.sessionManager.requestSerializer setValue:nil forHTTPHeaderField:@"token"];
+    [self.sessionManager.requestSerializer setValue:nil forHTTPHeaderField:@"Authorization"];
     if (self.config.publicHeaderBLock){
         NSDictionary *headers = self.config.publicHeaderBLock();
         __weak typeof(self) weakSelf = self;
@@ -535,19 +569,19 @@
     return model;
 }
 
--(void) logRequestStart:(NSString*)path params:(id)params method:(NSString*)method{
-    if([path hasPrefix:@"http"]) {
-         WKLogDebug(@"请求：%@ %@",method,path);
-    }else {
-         WKLogDebug(@"请求：%@ %@%@",method,self.config.baseUrl,path);
-    }
-   
-    WKLogDebug(@"请求参数：%@",params);
+// API bodies and URLs may contain credentials and message content. Never log them.
+-(void) logRequestStart:(NSString*)path params:(id)params method:(NSString*)method {
+    (void)path; (void)params;
+#if DEBUG
+    NSLog(@"API request: %@", method);
+#endif
 }
 
-
--(void) logRequestEnd:(NSURLSessionDataTask*)task response:(id)response{
-    WKLogDebug(@"返回：%@",response);
+-(void) logRequestEnd:(NSURLSessionDataTask*)task response:(id)response {
+    (void)response;
+#if DEBUG
+    NSLog(@"API response status: %ld", (long)((NSHTTPURLResponse *)task.response).statusCode);
+#endif
 }
 
 @end

@@ -152,7 +152,6 @@
             }
         };
     NSString *myToken = getDeviceToken();
-    NSLog(@"myToken----------->%@",myToken);
     [WKApp shared].loginInfo.deviceToken = myToken;
     [[WKApp shared].loginInfo save];
    NSString *bundleID = [[[NSBundle mainBundle] infoDictionary] objectForKey:@"CFBundleIdentifier"];
@@ -186,4 +185,3 @@
 }
 
 @end
-

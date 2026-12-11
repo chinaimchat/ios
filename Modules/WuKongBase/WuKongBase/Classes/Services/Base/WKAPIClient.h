@@ -40,6 +40,8 @@ NS_ASSUME_NONNULL_BEGIN
 @end
 
 @interface WKAPIClient : NSObject
+// Media credentials are restricted to the configured API origin and preview path.
++ (NSDictionary<NSString *, NSString *> * _Nonnull)mediaHeadersForURL:(NSURL * _Nullable)url;
 
 + (instancetype _Nonnull )sharedClient;
 

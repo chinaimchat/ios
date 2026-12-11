@@ -24,6 +24,13 @@
 
 @end
 
+static BOOL WKIsLoopbackServerAddress(NSString *address) {
+    NSString *host = [[address stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]] lowercaseString];
+    return [host isEqualToString:@"localhost"] ||
+           [host isEqualToString:@"127.0.0.1"] ||
+           [host isEqualToString:@"::1"];
+}
+
 @implementation WKLoginSettingVC
 
 - (void)viewDidLoad {
@@ -56,7 +63,7 @@
         self.serverAddrFd.text = serverIP;
         self.portFd.text = [userDefaults objectForKey:@"server_port"];
         
-        BOOL serverHttps = [userDefaults boolForKey:@"server_https"];
+        BOOL serverHttps = [userDefaults boolForKey:@"server_https"] || !WKIsLoopbackServerAddress(serverIP);
         if(serverHttps) {
             self.schemeSegmentedCtrl.selectedSegmentIndex = 1;
         }else {
@@ -113,7 +120,7 @@
 - (UISegmentedControl *)schemeSegmentedCtrl {
     if(!_schemeSegmentedCtrl) {
         _schemeSegmentedCtrl = [[UISegmentedControl alloc] initWithItems:@[@"http",@"https"]];
-        _schemeSegmentedCtrl.selectedSegmentIndex = 0;
+        _schemeSegmentedCtrl.selectedSegmentIndex = 1;
         
     }
     return _schemeSegmentedCtrl;
@@ -182,12 +189,13 @@
 
 -(void) okPressed {
     NSUserDefaults *userDefaults =[NSUserDefaults standardUserDefaults];
-    if([[self.serverAddrFd.text stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceCharacterSet]] isEqualToString:@""]) {
-        [userDefaults setObject:@"127.0.0.1" forKey:@"server_ip"];
-    }else{
-        [userDefaults setObject:[self.serverAddrFd.text stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceCharacterSet]] forKey:@"server_ip"];
+    NSString *serverAddress = [self.serverAddrFd.text stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceCharacterSet]];
+    if(serverAddress.length == 0) {
+        serverAddress = @"127.0.0.1";
     }
-    if(self.schemeSegmentedCtrl.selectedSegmentIndex == 1) {
+    [userDefaults setObject:serverAddress forKey:@"server_ip"];
+    BOOL useHTTPS = self.schemeSegmentedCtrl.selectedSegmentIndex == 1 || !WKIsLoopbackServerAddress(serverAddress);
+    if(useHTTPS) {
         [userDefaults setBool:YES forKey:@"server_https"];
     }else{
         [userDefaults setBool:NO forKey:@"server_https"];
@@ -215,7 +223,7 @@
     
     self.serverAddrFd.text = @"";
     self.portFd.text = @"";
-    self.schemeSegmentedCtrl.selectedSegmentIndex = 0;
+    self.schemeSegmentedCtrl.selectedSegmentIndex = 1;
     
     [self.view showHUDWithHide:LLang(@"重置成功！，请重启APP。")];
 }
@@ -225,11 +233,8 @@
     NSString *serverIP = [userDefaults objectForKey:@"server_ip"];
     if(serverIP && ![serverIP isEqualToString:@""]) {
         NSString *serverPort = [userDefaults objectForKey:@"server_port"];
-        BOOL serverHttps = [userDefaults boolForKey:@"server_https"];
-        NSString *serverAddr = @"http://";
-        if(serverHttps) {
-            serverAddr = @"https://";
-        }
+        BOOL serverHttps = [userDefaults boolForKey:@"server_https"] || !WKIsLoopbackServerAddress(serverIP);
+        NSString *serverAddr = serverHttps ? @"https://" : @"http://";
         serverAddr = [NSString stringWithFormat:@"%@%@:%@",serverAddr,serverIP,serverPort];
         NSString *apiAddr =  [NSString stringWithFormat:@"%@/v1/",serverAddr];
         NSString *webURL = [NSString stringWithFormat:@"%@/web/",serverAddr];
